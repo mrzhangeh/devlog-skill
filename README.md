@@ -66,6 +66,7 @@ pwsh ./install.ps1
 3. 在用户的**目标项目**里完成项目内配置（见下节）：合并 `templates/AGENTS.md`，复制 `templates/docs/devlog.md` 为 `docs/devlog.md`
 4. 告知用户重启 Claude Code / opencode
 5. 验证：读取 `docs/devlog.md` 最近条目，并执行一次「追加 + `git commit -- docs/devlog.md`」
+6. 加一条全局触发规则记忆（打开的项目有 git 记录时自动使用 devlog 技能）。
 
 ## 项目内配置（每个项目一次）
 
