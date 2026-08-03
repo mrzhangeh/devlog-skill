@@ -28,7 +28,7 @@ devlog-skill/
 
 ## 安装
 
-### 方式一：一键脚本（推荐人类使用）
+### 方式一：一键脚本
 
 ```bash
 # macOS / Linux
@@ -55,7 +55,7 @@ pwsh ./install.ps1
 
 > Windows 下 `~` 即 `C:\Users\<你的用户名>`。安装后需**重启** Claude Code / opencode 才会生效。
 
-### 方式三：给 AI 的安装指引
+### 方式三：给 AI 的安装指引（推荐）
 
 如果你是一个 AI 编程助手，正在帮用户安装此技能，请按以下步骤执行：
 
