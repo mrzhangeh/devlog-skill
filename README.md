@@ -32,12 +32,12 @@ devlog-skill/
 
 ```bash
 # macOS / Linux
-git clone https://github.com/<你的用户名>/devlog-skill.git && cd devlog-skill && ./install.sh
+git clone https://github.com/mrzhangeh/devlog-skill.git && cd devlog-skill && ./install.sh
 ```
 
 ```powershell
 # Windows（PowerShell 7+）
-git clone https://github.com/<你的用户名>/devlog-skill.git
+git clone https://github.com/mrzhangeh/devlog-skill.git
 cd devlog-skill
 pwsh ./install.ps1
 ```
@@ -59,7 +59,7 @@ pwsh ./install.ps1
 
 如果你是一个 AI 编程助手，正在帮用户安装此技能，请按以下步骤执行：
 
-1. 克隆本仓库：`git clone https://github.com/<你的用户名>/devlog-skill.git`
+1. 克隆本仓库：`git clone https://github.com/mrzhangeh/devlog-skill.git`
 2. 把 `devlog/SKILL.md` 复制到两个位置（不存在则先建目录）：
    - `~/.claude/skills/devlog/SKILL.md`
    - `~/.config/opencode/skills/devlog/SKILL.md`
