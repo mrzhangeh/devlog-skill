@@ -1,26 +1,35 @@
 # devlog-skill · 项目开发日志 Skill
 
-让 AI 编程助手在开发过程中，把「**改了什么 / 为什么 / 影响**」三要素自动追加到项目内的 `docs/devlog.md`（只追加、永不重写），并用 git 提交实现跨设备增量同步。
+让 AI 编程助手在开发过程中，以**任务为单位**把「**改了什么 / 为什么 / 影响与验证**」自动追加到项目内的 `docs/devlog.md`（只追加、永不改写历史、默认不自动提交）。
 
-兼容 **Claude Code** 与 **opencode**，不依赖任何脚本。
+兼容 **Claude Code**、**OpenCode**、**Antigravity**、**ZCode** 及所有遵循 **Agent Skills（`.agents/skills/`）** 标准的客户端，零脚本依赖。
 
 ## 特性
 
-- **轻量**：一个 `SKILL.md` + 项目内一条规则，无运行时脚本、无依赖
-- **只追加**：永不重写已有条目；append-only 设计下 git 冲突必然可无损合并（保留双方条目按时间排序）
-- **高效**：AI 读取时只定位最近 10 条，绝不整文件加载；写入一次完成（追加 + 提交 + 推送）
-- **可追溯**：每条记录含「改了什么 / 为什么 / 影响」，回答"当时为什么这么改"时直接可查
-- **同步**：`git pull/push` 即完成跨设备增量同步，无需任何额外服务
+- **轻量零依赖**：单文件 `SKILL.md` + 一段 `AGENTS.md` 规则，不引入运行时脚本与外部服务
+- **单写入者 & 任务级记录**：多 Agent 协作时仅主控 Agent 在验收后统一追加 1 条，子 Agent 不直接写日志，避免重复与碎片流水账
+- **只追加、不自动提交**：永不改写历史条目；**默认不执行 `git add / commit / push`**，随正常开发提交由用户审核
+- **写入前三重自检**：防重（幂等检查）+ 证据约束（不把计划当完成、不把推测当根因）+ 脱敏红线（严禁明文密钥/口令）
+- **低成本按需读取**：L0 默认只看最近 3–5 条 → L1 关键词检索 → L2 追问再扩大，优先原生文件搜索工具，同时兼容 Unix 与 Windows PowerShell
+
+## 边界分工
+
+| 机制 | 回答的核心问题 | 存放内容 |
+| --- | --- | --- |
+| **`docs/devlog.md`** | 项目发生了什么、当时为什么这么改？ | 任务级变更、根因/取舍、验证结果与关联索引（随 Git 走） |
+| `CHANGELOG.md` | 新版本对用户有什么变化？ | 面向用户/发版的版本变更说明 |
+| 会话交接（handoff） | 当前窗口做到哪、下一步做什么？ | 临时会话进度快照 |
+| 长期记忆 / ADR | 以后做事的通用规律 / 重大架构设计？ | 跨会话经验教训、长篇架构决策文档（devlog 用路径引用） |
 
 ## 目录结构
 
-```
+```text
 devlog-skill/
-├── devlog/SKILL.md          # 技能本体（Claude Code / opencode 通用格式）
-├── install.sh               # macOS / Linux 一键安装
-├── install.ps1              # Windows 一键安装
+├── devlog/SKILL.md          # 技能本体（通用 Agent Skills 格式）
+├── install.sh               # macOS / Linux 一键安装（支持 --all / --project）
+├── install.ps1              # Windows PowerShell 一键安装（支持 -All / -Project）
 ├── templates/
-│   ├── AGENTS.md            # 项目规则片段（合并到目标项目的 AGENTS.md）
+│   ├── AGENTS.md            # 项目规则片段（合并到目标项目根目录 AGENTS.md）
 │   ├── CLAUDE.md            # 可选，Claude Code 项目的指路文件
 │   └── docs/devlog.md       # 日志文件起始模板
 └── README.md
@@ -28,82 +37,65 @@ devlog-skill/
 
 ## 安装
 
-### 方式一：给 AI 的安装指引（推荐）
+### 方式一：一键脚本（推荐）
 
-如果你是一个 AI 编程助手，正在帮用户安装此技能，请按以下步骤执行：
-
-1. 克隆本仓库：`git clone https://github.com/mrzhangeh/devlog-skill.git`
-2. 把 `devlog/SKILL.md` 复制到两个位置（不存在则先建目录）：
-   - `~/.claude/skills/devlog/SKILL.md`
-   - `~/.config/opencode/skills/devlog/SKILL.md`
-3. 在用户的**目标项目**里完成项目内配置（见下节）：合并 `templates/AGENTS.md`，复制 `templates/docs/devlog.md` 为 `docs/devlog.md`
-4. 告知用户重启 Claude Code / opencode
-5. 验证：读取 `docs/devlog.md` 最近条目，并执行一次「追加 + `git commit -- docs/devlog.md`」
-6. 加一条全局触发规则记忆（打开的项目有 git 记录时自动使用 devlog 技能）。
-
-### 方式二：一键脚本
+默认安装到通用目录 `~/.agents/skills/devlog`，并自动同步到本机已检测到的工具配置目录（Claude Code / OpenCode / Antigravity / ZCode）：
 
 ```bash
 # macOS / Linux
-git clone https://github.com/mrzhangeh/devlog-skill.git && cd devlog-skill && ./install.sh
+git clone https://github.com/mrzhangeh/devlog-skill.git && cd devlog-skill
+./install.sh                  # 安装到通用目录 + 已检测工具
+./install.sh --all            # 安装到全部支持的工具目录
+./install.sh --project /path  # 安装到指定项目的 .agents/skills/devlog
 ```
 
 ```powershell
-# Windows（PowerShell 7+）
+# Windows（PowerShell 5.1 / 7+）
 git clone https://github.com/mrzhangeh/devlog-skill.git
 cd devlog-skill
-pwsh ./install.ps1
+.\install.ps1                 # 安装到通用目录 + 已检测工具
+.\install.ps1 -All            # 安装到全部支持的工具目录
+.\install.ps1 -Project C:\repo # 安装到指定项目的 .agents\skills\devlog
 ```
 
-脚本会把技能复制到 `~/.claude/skills/devlog/SKILL.md` 和 `~/.config/opencode/skills/devlog/SKILL.md`。
+### 方式二：手动复制
 
-### 方式三：手动
+把 `devlog/SKILL.md` 复制到对应客户端的技能目录（或项目根目录的 `.agents/skills/devlog/SKILL.md` 随仓库共享）：
 
-把 `devlog/SKILL.md` 复制到以下任意位置（想两个工具都用就都复制）：
-
-| 工具 | 安装位置 |
+| 工具 / 标准 | 安装位置 |
 | --- | --- |
+| 通用 Agent Skills（推荐） | `~/.agents/skills/devlog/SKILL.md` 或 `<项目>/.agents/skills/devlog/SKILL.md` |
 | Claude Code | `~/.claude/skills/devlog/SKILL.md` |
-| opencode | `~/.config/opencode/skills/devlog/SKILL.md` |
+| OpenCode | `~/.config/opencode/skills/devlog/SKILL.md` |
+| Antigravity | `~/.gemini/config/skills/devlog/SKILL.md` |
+| ZCode | `~/.zcode/skills/devlog/SKILL.md` |
 
-> Windows 下 `~` 即 `C:\Users\<你的用户名>`。安装后需**重启** Claude Code / opencode 才会生效。
-
-
+> Windows 下 `~` 即 `C:\Users\<你的用户名>`。安装或更新后重启客户端生效。
 
 ## 项目内配置（每个项目一次）
 
-把 `templates/AGENTS.md` 中的「项目开发日志」一节合并进目标项目的 `AGENTS.md`（没有就整体复制），并把 `templates/docs/devlog.md` 复制为 `docs/devlog.md`。规则要点：
+把 `templates/AGENTS.md` 中的「项目开发日志」一节合并进目标项目根目录的 `AGENTS.md`（没有就整体复制），按需复制 `templates/docs/devlog.md` 为 `docs/devlog.md`：
 
-- 开始任务前：只读最近 10 条（`grep -n '^## ' docs/devlog.md | tail -10` 定位行号），禁止全量读取
-- 完成一个有意义的任务后：追加一条 `## <时间> · <类型>` + 三字段，然后 `git add docs/devlog.md && git commit -m "devlog: <一句话>" -- docs/devlog.md`，有远程则 `git push`
-- 只提交日志文件（`git commit -- <文件>` 语法），不带入无关改动
-- 禁止重写已有条目，禁止记录密钥/密码/token
+- 项目为 git 仓库（含 `.git` 且有提交记录）时，完成有意义的任务后自动追加；非 git 仓库仅在明确要求时写入
+- 追加后不自动提交，与代码改动一并经用户审核后按项目 Git 流程提交
+- 多分支/多设备在文件末尾产生合并冲突时，保留双方全部条目按时间排序即可无损解决
 
-## 使用（AI 触发场景）
+## 日志格式
 
-用户说以下话时触发本技能：
-
-- "记录一下 / 记个日志"
-- "最近改了什么 / 当时为什么这么改"
-- 完成了一个有意义的开发任务后（自动追加）
-
-写入格式：
+单条控制在 **150–300 字**（长篇排查/设计文档另存，用「关联」字段引用路径）：
 
 ```markdown
-## 2026-08-03 14:30 · fix
-- 改了什么：修复登录超时问题
-- 为什么：连接池被耗尽导致 5xx
-- 影响/待办：无
+## 2026-12-18 16:55 · fix(auth)
+- 改了什么：修复 OAuth 回调未校验 `state` 导致的偶发登录失败（`auth/callback.go`）
+- 为什么：反向代理重写查询参数顺序时旧解析逻辑丢失 `state`；否掉在网关层重写 URL 的临时方案，统一在服务端规范解析
+- 影响/验证：单测 `TestCallbackState` 与本地端到端登录均通过，无破坏性变更
+- 关联：commit a213e8c / docs/investigation/oauth-state.md
 ```
 
-## 设计原则
-
-1. **为什么字段不许省略**——"为什么"是日后追溯最值钱的信息，模板强制三字段齐全
-2. **只追加不改写**——历史是审计线索；append-only 使跨设备 git 冲突必然可无损合并
-3. **不引入脚本依赖**——AI 直接用文件工具追加 + git 提交，任何平台、任何工具都能跑
-4. **小文件常读**——每条约 40 字节，150 条也不到 10KB，无需归档
+类型单选：`feat | fix | refactor | perf | ops | docs | chore | decision`（可选 `(scope)`）。
 
 ## License
+
 **二次开发请标明出处**
 
 [MIT](LICENSE)
